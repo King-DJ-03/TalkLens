@@ -1,0 +1,21 @@
+# 컴파일 결과
+out/
+*.class
+sources.txt
+
+# 실제 대화 파일은 절대 올리지 않기 (이 폴더에 넣어서 사용)
+my_chats/
+
+# 실행 중 생성되는 개인 데이터
+data/bookmarks.csv
+data/aliases.csv
+reports/
+
+# IDE
+.idea/
+*.iml
+.vscode/
+
+# 이름·학번이 들어가는 제출용 결과보고서 (과제함에만 제출)
+docs/TalkLens_결과보고서*
+docs/src/_*
