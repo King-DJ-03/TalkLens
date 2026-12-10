@@ -174,11 +174,16 @@ src/talklens/
 
 | 문서 | 위치 |
 |------|------|
-| 프로젝트 개요 발표자료 (PDF, 25쪽) | [docs/TalkLens_Presentation.pdf](docs/TalkLens_Presentation.pdf) |
-| 실행 화면 캡처 | [docs/screenshots/](docs/screenshots/) |
+| 프로젝트 개요 발표자료 (PDF, 34쪽): 문제 정의, 사용 시나리오, 데이터 흐름도, UML 클래스 다이어그램, 설계 결정, 핵심 코드, 번호 표시한 실행 화면, 분석 결과 그래프, 테스트 · 요구사항 추적표 | [docs/TalkLens_Presentation.pdf](docs/TalkLens_Presentation.pdf) |
+| 실행 화면 캡처 (`ann_*.png`는 번호 표시한 화면) | [docs/screenshots/](docs/screenshots/) |
+| 자동 테스트 실행 결과 (테스트 번호 T1-01 ~ T10-05) | [docs/src/test_output.txt](docs/src/test_output.txt) |
 | 문서 원본 (HTML)과 생성 스크립트 | [docs/src/](docs/src/) |
 
-발표자료는 `docs/src/presentation.html`을 Chrome으로 인쇄해 만든다. 그래프(패키지별 코드 줄 수 등)는 스크립트가 소스 폴더를 직접 세어 그린다.
+발표자료는 `docs/src/presentation.html`을 Chrome으로 인쇄해 만든다. 그림은 모두 스크립트로 만든다.
+
+- `visuals.py`: UML · 데이터 흐름도 · 분석 결과 그래프 · 테스트 표 (분석 값은 `tools/AnalysisDump.java`가 예제 대화를 실제 분석기로 계산한 `analysis.json`)
+- `annotate.py`: 캡처 화면에 번호 표시 (좌표는 캡처할 때 기록한 Swing 컴포넌트 위치)
+- `build_docs.py`: 패키지별 코드 줄 수를 직접 세고, 위 결과를 넣어 PDF로 인쇄
 
 ```
 python docs/src/build_docs.py --name "이름" --sid "학번" --dept "학과" --github "https://github.com/아이디/TalkLens"
