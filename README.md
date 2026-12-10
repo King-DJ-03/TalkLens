@@ -1,200 +1,311 @@
-# TalkLens: 카카오톡 대화 분석기
+# TalkLens
 
-카카오톡 "대화 내보내기" TXT 파일을 **내 컴퓨터 안에서만** 읽어서, 누가 얼마나 말했는지·어떤 단어를 많이 썼는지·언제 대화가 많은지를 그래프로 보여주고, 메시지 검색과 북마크 관리를 할 수 있는 Java Swing 프로그램입니다.
+카카오톡에서 내보낸 대화 파일(TXT)을 내 컴퓨터 안에서만 읽어서 분석하는 Java Swing 프로그램입니다. 누가 얼마나 말했는지, 어떤 단어를 많이 썼는지, 언제 대화가 많은지를 표와 그래프로 보여 주고, 메시지를 검색해서 북마크로 저장할 수 있습니다.
+
+문제해결및실습: JAVA (009956-004) 2026-2 개인 프로젝트입니다.
 
 ![개요 화면](docs/screenshots/01_overview.png)
 
 ## 문제와 목표
-- **문제:** 단톡방에 몇 달치 대화가 쌓이면 "그 맛집 이름 뭐였지?", "누가 제일 말이 많지?" 같은 질문에 답하려고 끝없이 스크롤해야 합니다. 분석해 주는 서비스가 있지만, 사적인 대화 파일을 외부 서버에 올려야 합니다.
-- **목표:** 대화 파일을 어디에도 보내지 않고, 로컬 Java 프로그램만으로 분석·검색·북마크를 할 수 있게 합니다. 다른 사람에게 보여줄 보고서는 이름을 가려서 저장할 수 있습니다.
+
+단톡방에 대화가 몇 주만 쌓여도 예전에 나온 공지나 약속을 다시 찾기 어렵습니다. 카카오톡 검색은 키워드 하나로만 찾을 수 있고, 사람이나 기간으로 좁히거나 앞뒤 대화를 같이 보기 어렵습니다. 대화를 분석해 주는 웹사이트도 있지만, 친구들의 이름과 메시지가 들어 있는 파일을 외부 서버에 올려야 합니다.
+
+그래서 내보내기 파일을 인터넷으로 보내지 않고 로컬에서만 읽어서 다음을 할 수 있게 만들었습니다.
+
+- 참여자, 단어, 시간대, 대화 흐름 통계를 표와 그래프로 보기
+- 키워드, 보낸 사람, 날짜로 메시지를 찾고, 중요한 메시지를 태그와 메모를 붙여 북마크로 저장하기
+- 다른 사람에게 보여 줄 보고서는 이름을 가려서 저장하기
+
+북마크와 설정은 파일에 저장되어서 프로그램을 다시 켜도 그대로 남습니다.
 
 ## 주요 기능
-| # | 기능 | 내용 | 종류 |
-|---|---|---|---|
-| 1 | 대화 불러오기 | 형식 자동 판별, 여러 줄 메시지 합치기, 입장·퇴장·삭제 안내 분리, 읽지 못한 줄 번호 보고. 별도 스레드에서 읽어서 화면이 멈추지 않음 | 파일 입력 |
-| 2 | 개요 | 메시지 수·참여자·기간·대화한 날 요약, 참여자별 비율 원그래프와 통계 표 (글자 수, 사진, 이모티콘, 링크) | 분석 |
-| 3 | 단어 순위 | 조사·ㅋㅋ를 정리해서 많이 쓴 단어 TOP N (5~30, 슬라이더), 사람별 보기. **막대를 클릭하면 그 단어로 검색** | 분석 |
-| 4 | 시간 패턴 | 시간대별(0~23시)·요일별 막대그래프, 가장 활발한 시간·요일, 가장 바빴던 날 TOP 5 | 분석 |
-| 5 | 대화 흐름 | N분 이상 공백이면 새 대화로 나눠서 누가 대화를 먼저 시작하는지, 사람별 평균 답장 시간 (N은 슬라이더로 10~180분) | 분석 |
-| 6 | 단톡방 어워드 | 수다왕, 새벽 요정, ㅋㅋ 장인, 사진 작가, 정보통, 대화 개시자, 답장 번개 (7개 상) | 분석 |
-| 7 | 검색 | 키워드·보낸 사람·날짜 범위로 찾기, 고른 메시지의 앞뒤 대화 보기 | 분석 |
-| 8 | 북마크 | **추가**(검색 결과 더블클릭) · **조회**(태그별) · **수정**(태그·메모) · **삭제**(확인 후). `data/bookmarks.csv`에 저장 | CRUD + 파일 저장 |
-| 9 | 설정 | 불용어(순위에서 뺄 단어)와 별명 병합 규칙("민수(폰)" → "민수") 추가·삭제. `data/stopwords.txt`, `data/aliases.csv`에 저장 | CRUD + 파일 저장 |
-| 10 | 보고서 저장 | 분석 결과를 텍스트 보고서로 저장. 이름을 "참여자 A, B…"로 가리는 익명 모드 | 파일 출력 |
 
-북마크와 설정은 바꿀 때마다 바로 파일에 저장되고, 프로그램을 다시 켜면 그대로 불러옵니다. 저장하다 실패하면 변경을 되돌리고 오류를 알려줍니다.
+| 탭 / 메뉴 | 기능 | 저장 |
+|---|---|---|
+| 대화 열기 | 내보내기 파일 형식을 자동으로 판별하고, 여러 줄 메시지를 합치고, 입장·퇴장·삭제 안내를 따로 셉니다. 읽지 못한 줄은 줄 번호로 알려 줍니다. 파일은 별도 스레드에서 읽습니다. | - |
+| 개요 | 메시지 수, 참여자 수, 기간, 대화한 날 수. 참여자별 비율 도넛 그래프와 통계 표(메시지, 비율, 글자 수, 사진, 이모티콘, 링크) | - |
+| 단어 | 많이 쓴 단어 순위. 조사와 ㅋㅋ를 정리해서 세고, 슬라이더로 5~30위까지, 콤보박스로 사람별로 볼 수 있습니다. 막대를 클릭하면 그 단어로 검색합니다. | - |
+| 시간 | 시간대별(0~23시) / 요일별 메시지 수, 가장 활발한 시간과 요일, 가장 바빴던 날 5개 | - |
+| 대화 흐름 | 정한 시간(10~180분) 이상 조용하면 새 대화로 나눠서, 누가 대화를 먼저 시작했는지와 사람별 평균 답장 시간을 보여 줍니다. | - |
+| 어워드 | 수다왕, 새벽 요정, ㅋㅋ 장인, 사진 작가, 정보통, 대화 개시자, 답장 번개 | - |
+| 검색 | 키워드, 보낸 사람, 날짜 범위로 검색. 고른 메시지의 앞뒤 대화를 함께 보여 줍니다. | - |
+| 북마크 | 추가(검색 결과 더블클릭), 태그별 조회, 태그·메모 수정, 삭제 | data/bookmarks.csv |
+| 설정 | 불용어(단어 순위에서 뺄 단어)와 별명 병합 규칙(예: 민수(폰) → 민수) 추가·삭제. 바꾸면 모든 탭을 다시 계산합니다. | data/stopwords.txt, data/aliases.csv |
+| 보고서 저장 | 분석 결과를 텍스트 파일로 저장. 이름을 "참여자 A, B…"로 가리는 익명 모드가 있습니다. | reports/*.txt |
 
 ## 실행 환경
-- JDK 17 이상 (개발·테스트: Eclipse Temurin 25, `--release 17`로 컴파일 확인)
-- 외부 라이브러리 없음 (표준 Java SE만 사용)
-- Windows 11에서 개발·확인. Swing이므로 macOS·Linux에서도 실행됩니다.
+
+- JDK 17 이상. Eclipse Temurin 25에서 `--release 17`로 컴파일해서 확인했습니다.
+- 외부 라이브러리는 쓰지 않았습니다. 표준 Java SE만 있으면 됩니다.
+- Windows 11에서 개발하고 확인했습니다. macOS, Linux에서는 `run.sh`를 씁니다.
+
+설치된 JDK 버전은 터미널에서 확인할 수 있습니다.
+
+```powershell
+java -version
+javac -version
+```
+
+## 필요한 파일
+
+저장소를 받으면 아래 파일이 이미 들어 있어서 따로 준비할 것은 없습니다.
+
+| 경로 | 설명 |
+|---|---|
+| src/ | 전체 소스 코드 (패키지 talklens) |
+| sample/demo_chat.txt | 예제 대화. 가상의 5명이 2주 동안 나눈 스터디 단톡방 대화 291개 (실제 사람·대화와 관계없음) |
+| sample/sample_chat.txt | 자동 테스트용 짧은 대화 |
+| sample/not_a_chat.txt | 카카오톡 대화가 아닌 파일 (오류 처리 확인용) |
+| sample/starts_without_date.txt | 날짜 줄보다 메시지가 먼저 나오는 파일 (읽지 못한 줄 보고 확인용) |
+| data/stopwords.txt | 기본 불용어 7개 |
+| run.bat, run.sh | 컴파일하고 실행하는 스크립트 |
+
+data/bookmarks.csv, data/aliases.csv, reports/ 폴더는 프로그램을 쓰면 자동으로 만들어집니다. 프로그램은 현재 폴더를 기준으로 data/와 sample/을 찾으므로, 반드시 TalkLens 폴더에서 실행해야 합니다.
 
 ## 실행 방법
-프로젝트 폴더(`TalkLens`)에서 실행합니다. `data/`, `sample/` 폴더를 현재 폴더 기준으로 찾기 때문입니다.
 
-**가장 간단한 방법 (컴파일 + 실행)**
+### 1. 스크립트로 실행 (Windows)
+
+저장소 폴더에서 PowerShell을 열고 실행합니다. 컴파일까지 한 번에 합니다.
+
 ```powershell
+cd TalkLens
 .\run.bat
 ```
+
+탐색기에서 run.bat을 더블 클릭해도 됩니다. 대화 파일 경로를 붙이면 그 파일을 바로 엽니다.
+
+```powershell
+.\run.bat sample\demo_chat.txt
+```
+
+### 2. 스크립트로 실행 (macOS / Linux)
+
 ```bash
+cd TalkLens
 sh run.sh
 ```
-뒤에 파일 경로를 붙이면 그 대화를 바로 엽니다. 예: `.\run.bat sample\demo_chat.txt`
 
-**직접 명령으로 실행 (Windows PowerShell)**
+### 3. 명령어로 직접 컴파일하고 실행
+
+Windows PowerShell:
+
 ```powershell
 javac -encoding UTF-8 -d out (Get-ChildItem -Recurse -Filter *.java src).FullName
 java -cp out talklens.Main
 ```
 
-**직접 명령으로 실행 (macOS / Linux)**
+macOS / Linux:
+
 ```bash
 find src -name "*.java" > sources.txt
 javac -encoding UTF-8 -d out @sources.txt
 java -cp out talklens.Main
 ```
 
-**IDE (IntelliJ / Eclipse):** `src` 폴더를 소스 폴더로 지정하고 `talklens.Main`을 실행합니다. 실행 설정의 작업 폴더(Working directory)는 `TalkLens` 폴더로 맞춥니다.
+### 4. IDE에서 실행 (IntelliJ IDEA, Eclipse)
 
-## 사용 방법
-1. 프로그램을 켜고 툴바의 **예제 대화**를 누르면 `sample/demo_chat.txt`(가상의 5명, 2주, 719개 메시지)가 열립니다.
-2. 탭을 옮겨 가며 분석 결과를 봅니다. `Ctrl+1` ~ `Ctrl+8`로 탭을 바로 바꿀 수 있습니다.
-3. **단어** 탭에서 막대를 클릭하면 **검색** 탭으로 넘어가 그 단어가 나온 메시지가 나옵니다.
-4. 검색 결과를 더블클릭(또는 Enter)하면 태그와 메모를 입력해 북마크할 수 있습니다.
-5. **북마크** 탭에서 태그별로 보고, 더블클릭으로 수정, `Delete` 키로 삭제합니다.
-6. **설정** 탭에서 불용어나 별명 규칙을 추가하면 모든 탭이 바로 다시 계산됩니다.
-   예제 대화에는 "도윤"과 "도윤(폰)"이 섞여 있으니 `도윤(폰) → 도윤` 규칙을 추가해 보세요.
-7. `Ctrl+S`로 보고서를 저장합니다. 익명으로 저장할지 먼저 물어봅니다.
+1. TalkLens 폴더를 프로젝트로 엽니다.
+2. src 폴더를 소스 폴더로 지정합니다.
+3. talklens.Main 클래스를 실행합니다.
+4. 실행 설정의 Working directory를 TalkLens 폴더로 맞춥니다. 다르게 두면 예제 대화와 data 폴더를 찾지 못합니다.
 
-### 내 대화 분석하기
-1. PC 카카오톡에서 대화방을 열고 오른쪽 위 메뉴(≡) → **대화 내용 → 대화 내보내기**로 TXT 파일을 저장합니다.
-2. 저장한 파일을 `my_chats/` 폴더에 넣습니다. (이 폴더는 `.gitignore`에 들어 있어 GitHub에 올라가지 않습니다.)
-3. **대화 열기**(`Ctrl+O`)로 그 파일을 엽니다.
-4. 같은 사람이 PC·휴대폰에서 다른 이름으로 보이면 **설정** 탭에서 별명 규칙으로 합치고, 남에게 보여줄 결과는 `Ctrl+S` → **익명 저장**을 고릅니다.
+## 사용 방법 (모든 기능 따라 하기)
 
-북마크와 별명 규칙에는 실제 이름과 메시지가 들어가므로 `data/bookmarks.csv`, `data/aliases.csv`, `reports/`도 `.gitignore`로 제외되어 있습니다.
+아래 순서대로 하면 10개 기능을 모두 확인할 수 있습니다. 탭은 마우스로 누르거나 Ctrl+1 ~ Ctrl+8로 바꿀 수 있습니다.
 
-> ⚠️ 실제 대화 파일은 GitHub에 올리지 마세요. 이 저장소의 `sample/` 파일은 모두 직접 만든 가상 대화입니다.
+### 1. 예제 대화 열기
 
-## 화면
-| 단어 순위 | 시간 패턴 |
+1. 프로그램을 켜고 툴바의 [예제 대화] 버튼을 누릅니다.
+2. 아래 상태줄에 "불러오는 중..."이 잠깐 보였다가 "'demo_chat.txt' 불러옴 · 메시지 291개 · 참여자 6명 · PC 형식"으로 바뀝니다.
+
+### 2. 개요 확인
+
+1. 개요 탭에서 위쪽 카드 4개(메시지 291개, 참여자 6명, 기간 2026.11.23 ~ 12.06, 대화한 날 14일)를 확인합니다.
+2. 오른쪽 표 맨 아래에 "도윤"과 "도윤(폰)"이 따로 있는 것을 확인합니다. 같은 사람이 휴대폰으로 들어와 이름이 다르게 저장된 경우입니다. 다음 단계에서 합칩니다.
+
+### 3. 설정: 별명 병합과 불용어
+
+1. 설정 탭으로 갑니다.
+2. 오른쪽 아래 첫 번째 칸에서 "도윤(폰)", 화살표 오른쪽 칸에서 "도윤"을 고르고 [추가]를 누릅니다.
+3. 개요 탭으로 돌아가면 참여자가 5명이 되고 도윤의 메시지가 34개로 합쳐져 있습니다.
+4. 다시 설정 탭에서 왼쪽 아래 칸에 "오늘"을 입력하고 Enter를 누릅니다. 단어 탭의 순위에서 "오늘"이 빠집니다.
+5. 규칙이나 단어를 지우려면 목록에서 고르고 [선택 삭제] 또는 Delete 키를 누릅니다.
+
+규칙은 data/aliases.csv, 불용어는 data/stopwords.txt에 바로 저장됩니다.
+
+### 4. 단어
+
+1. 단어 탭에서 위쪽 슬라이더로 몇 위까지 볼지 바꿉니다.
+2. "사람" 콤보박스에서 한 사람을 고르면 그 사람이 쓴 단어만 보입니다.
+3. 막대에 마우스를 올리면 횟수가 나오고, 막대를 클릭하면 검색 탭으로 넘어가 그 단어가 나온 메시지가 검색됩니다. ("과제" 막대를 눌러 보세요.)
+
+### 5. 시간
+
+1. 시간 탭에서 시간대별 그래프를 봅니다. 가장 많은 시간대(22시)만 주황색입니다.
+2. 위쪽 [요일별]을 누르면 요일별 그래프로 바뀝니다.
+3. 오른쪽 요약에서 가장 활발한 시간과 요일, 가장 바빴던 날 5개를 확인합니다.
+
+### 6. 대화 흐름과 어워드
+
+1. 대화 흐름 탭에서 왼쪽은 대화를 먼저 시작한 횟수, 오른쪽은 평균 답장 시간입니다. 답장 시간은 짧을수록 좋으므로 가장 빠른 사람이 주황색입니다.
+2. 위쪽 슬라이더(새 대화 기준)를 30분에서 60분으로 옮기면 아래 "대화 ○개로 나뉘었습니다"의 숫자와 그래프가 다시 계산됩니다.
+3. 어워드 탭에서 7개 상의 수상자와 기록을 봅니다. 동점이면 이름 순으로 앞선 사람이 받고, 조건이 안 되면 "수상자 없음"으로 나옵니다.
+
+### 7. 검색
+
+1. 검색 탭의 키워드 칸에 "과제"를 입력하고 Enter(또는 [검색])를 누릅니다. 9건이 나옵니다.
+2. 결과를 하나 고르면 아래 "앞뒤 대화"에 그 메시지(▶ 표시)와 앞뒤 3개가 나옵니다.
+3. 보낸 사람 콤보박스에서 사람을 고르거나, 날짜 칸에 2026-12-01 같은 날짜를 넣으면 결과를 더 좁힐 수 있습니다.
+
+### 8. 북마크 (추가, 조회, 수정, 삭제)
+
+1. 추가: 검색 결과를 더블클릭(또는 Enter, [북마크 추가])하면 "북마크 추가" 창이 뜹니다. 태그(예: 과제)와 메모를 입력하고 [확인]을 누릅니다.
+2. 조회: 북마크 탭에서 위쪽 태그 콤보박스로 태그별로 거를 수 있습니다. 북마크를 고르면 원문, 태그, 메모, 저장한 날짜가 아래에 나옵니다.
+3. 수정: 북마크를 더블클릭하거나 [수정]을 누르면 태그와 메모를 고칠 수 있습니다.
+4. 삭제: 북마크를 고르고 Delete 키(또는 [삭제])를 누르면 확인 창이 뜨고, [예]를 누르면 삭제됩니다.
+
+북마크는 대화 파일을 열지 않아도 북마크 탭에서 볼 수 있습니다. data/bookmarks.csv에 저장됩니다.
+
+### 9. 보고서 저장
+
+1. 툴바의 [보고서 저장](Ctrl+S)을 누릅니다.
+2. "참여자 이름을 가려서 저장할까요?"에서 [예]를 누르면 익명 보고서, [아니요]를 누르면 이름이 들어간 보고서가 저장됩니다.
+3. 저장된 위치가 안내됩니다. reports 폴더의 TXT 파일을 메모장으로 열어 확인할 수 있습니다.
+
+### 10. 다시 켜서 저장 확인
+
+프로그램을 닫고 다시 실행합니다. 북마크 탭에 북마크가 남아 있고, 예제 대화를 다시 열면 별명 규칙과 불용어가 그대로 적용되어 있습니다.
+
+### 11. 오류 처리 확인
+
+| 해 볼 것 | 나와야 하는 결과 |
 |---|---|
-| ![단어](docs/screenshots/02_words.png) | ![시간](docs/screenshots/03_time.png) |
-| **대화 흐름** | **어워드** |
-| ![대화 흐름](docs/screenshots/04_flow.png) | ![어워드](docs/screenshots/05_awards.png) |
-| **검색** | **북마크** |
-| ![검색](docs/screenshots/06_search.png) | ![북마크](docs/screenshots/07_bookmarks.png) |
+| 대화 열기(Ctrl+O)로 sample/not_a_chat.txt 열기 | "지원하지 않는 형식입니다..." 오류 창. 이전에 열어 둔 대화는 그대로 |
+| 대화 열기로 sample/starts_without_date.txt 열기 | 날짜 줄 전의 메시지 2줄을 건너뛰었다는 경고와 줄 번호 |
+| 검색에서 키워드, 사람, 날짜를 모두 비우고 [검색] | "검색어, 보낸 사람, 기간 중 하나 이상을 입력하세요." |
+| 검색 날짜에 2026-02-30 또는 2026-13-01 입력 | 연-월-일 형식의 실제 날짜로 입력하라는 경고 |
+| 시작 날짜를 끝 날짜보다 뒤로 입력 | "시작 날짜가 끝 날짜보다 늦습니다." |
+| 이미 북마크한 메시지를 다시 북마크 | "이미 북마크한 메시지입니다." |
+| 북마크 태그에 21자 이상 입력 | "태그는 20자 이하로 입력하세요." |
+| 이미 있는 불용어를 다시 추가 | "이미 불용어 목록에 있습니다." |
+| 별명 규칙에 같은 이름을 양쪽에 입력 | "바뀐 이름과 원래 이름이 같습니다." |
+| 대화를 열기 전에 보고서 저장 | "먼저 대화 파일을 불러오세요." |
+
+### 내 카카오톡 대화 분석하기
+
+1. PC 카카오톡에서 대화방을 열고 오른쪽 위 메뉴(≡) → 대화 내용 → 대화 내보내기로 TXT 파일을 저장합니다.
+2. 저장한 파일을 TalkLens 폴더 안의 my_chats 폴더에 넣습니다.
+3. 대화 열기(Ctrl+O)로 그 파일을 엽니다.
+
+my_chats, data/bookmarks.csv, data/aliases.csv, reports는 실제 이름과 메시지가 들어가므로 .gitignore로 저장소에서 제외했습니다. 지금은 PC 카카오톡 형식만 읽을 수 있습니다.
 
 ## 프로그램 구조
-```
+
+```text
 src/talklens/
-├── Main.java              시작점 (이벤트 분배 스레드에서 화면 생성)
-├── model/                 Message, MessageType(enum), ChatRoom, Bookmark
-├── parser/                ChatParser(인터페이스) ← AbstractChatParser(추상) ← PcChatParser / AndroidChatParser / IosChatParser
-│                          ParserFactory(형식 판별), ChatFileLoader(파일 읽기), ParseResult, KoreanTime(오전/오후 → 24시)
-├── analyzer/              Analyzer<R>(제네릭 인터페이스) ← Participant / WordFrequency / TimeActivity / ConversationFlow 분석기
-│   │                      FrequencyCounter<T>(제네릭 빈도 계산), Tokenizer(단어 자르기)
-│   └── award/             Award(추상) ← 상 7개 (Talkative, NightOwl, Laugh, Photo, Link, Starter, QuickReply), AwardAnalyzer
-├── search/                SearchQuery(조건 검증), SearchEngine(검색, 앞뒤 대화)
-├── storage/               BookmarkRepository(CSV), SettingsRepository(불용어·별명), ReportExporter(보고서)
-├── service/               Workspace(프로그램 상태), BookmarkManager·SettingsManager(CRUD + 검증 + 저장), DataChangeListener
-├── ui/                    MainFrame(메뉴·툴바·탭), RoomView(인터페이스), BookmarkDialog(모달), StatusAnimator(스레드)
-│   ├── chart/             BarChartPanel, PieChartPanel (paintComponent로 직접 그림), BarClickListener
-│   └── panel/             탭 8개: Overview, Word, Time, Flow, Award, Search, Bookmark, Settings
-├── util/                  TextFiles(UTF-8 파일 읽기·쓰기), CsvUtil, Text(한글 폭 맞춤)
-├── exception/             ChatParseException, UnsupportedFormatException, InvalidInputException, DataNotFoundException
-└── test/SelfTest.java     자동 테스트 89개
+  Main.java           시작점
+  model/              Message, MessageType(enum), ChatRoom, Bookmark
+  parser/             ChatParser(인터페이스) ← AbstractChatParser(추상 클래스) ← PcChatParser
+                      ParserFactory(형식 판별), ChatFileLoader(파일 읽기), ParseResult
+  analyzer/           Analyzer<R>(제네릭 인터페이스)와 분석기 5개, FrequencyCounter<T>, Tokenizer
+  analyzer/award/     Award(추상 클래스)와 상 7개, AwardAnalyzer
+  search/             SearchQuery(조건 검증), SearchEngine
+  storage/            BookmarkRepository(CSV), SettingsRepository, ReportExporter
+  service/            Workspace, BookmarkManager, SettingsManager, DataChangeListener
+  ui/                 MainFrame(메뉴·툴바·탭), BookmarkDialog, StatusAnimator(스레드), RoomView
+  ui/chart/           BarChartPanel, PieChartPanel (paintComponent로 직접 그림)
+  ui/panel/           탭 8개
+  util/               TextFiles(UTF-8 읽기·쓰기), CsvUtil
+  exception/          직접 만든 예외 4개
+  test/SelfTest.java  자동 테스트
 ```
-**계층:** 화면(ui) → 서비스(service) → 분석·검색·저장(analyzer, search, storage) → 모델(model). 화면 코드 없이도 분석 기능을 쓸 수 있어서 SelfTest가 화면 없이 모든 기능을 검사합니다.
 
-- **새 대화 형식 추가:** `ChatParser`를 구현해 `ParserFactory`에 등록 (안드로이드·아이폰 파서는 자리만 만들어 둠)
-- **새 상 추가:** `Award`를 상속해 `score()`만 구현하고 `AwardAnalyzer`에 추가하면 어워드 화면은 고칠 필요 없음
-- **새 탭 추가:** `RoomView`를 구현해 `MainFrame.addTab()`으로 등록
+화면(ui)은 service만 부르고, 분석·검색·저장 코드는 화면을 모르게 나눴습니다. 그래서 SelfTest가 창을 띄우지 않고 모든 기능을 검사할 수 있습니다. 클래스 67개, 직접 만든 인터페이스 5개, 추상 클래스 2개입니다. 클래스 다이어그램과 데이터 흐름도는 발표자료(docs/TalkLens_Presentation.pdf) 8~10쪽에 있습니다.
 
-## 강의 내용 활용
-| 강의 | 사용한 곳 |
+| 강의 내용 | 사용한 곳 |
 |---|---|
-| 5장 상속·추상 클래스·인터페이스 | `Award`(추상) ← 상 7개, `AbstractChatParser`(템플릿 메소드) ← 형식별 파서, `ChatParser`·`Analyzer<R>`·`RoomView`·`DataChangeListener` 인터페이스, `ArrayList<Award>`에 업캐스팅해 `evaluate()` 한 번으로 각자 다른 `score()` 실행(동적 바인딩), `toString()`·`equals()`·`hashCode()` 오버라이딩 |
-| 6장 패키지·String·StringBuffer·StringTokenizer | 기능별 패키지 13개, `Tokenizer`의 `StringTokenizer`, 보고서·요약 문장을 `StringBuffer`로 조립, 래퍼 클래스(`Integer`, `Double`) |
-| 7장 제네릭·컬렉션 | `FrequencyCounter<T>`(직접 만든 제네릭 클래스, 내부 `HashMap<T,Integer>`), `ArrayList`, `HashMap`, `HashSet`, `LinkedHashSet`, `Vector`(JList 데이터), `Iterator.remove()`로 북마크 삭제, `Collections.sort()` + 익명 `Comparator`, `Comparable` 구현 |
-| 8장 입출력 스트림·File | `FileInputStream` → `InputStreamReader("UTF-8")` → `BufferedReader`로 읽기, `BufferedWriter`·`OutputStreamWriter`로 쓰기, `File`로 존재·폴더·크기 확인과 `mkdirs()` |
-| 예외 처리 | 직접 만든 checked 예외 4개, `FileNotFoundException`·`IOException` 구분 처리, 저장 실패 시 되돌리기(rollback), 손상된 저장 줄은 건너뛰고 경고 |
-| 9장 스윙 기초·배치관리자 | `JFrame`, `BorderLayout`(창·탭 기본 구조), `FlowLayout`(입력 줄), `GridLayout`(요약 카드, 참여자 표, 어워드 카드) |
-| 10장 이벤트 | 익명 클래스 리스너(`ActionListener`, `ItemListener`, `ChangeListener`, `ListSelectionListener`), `MouseAdapter`(막대 클릭, 더블클릭), `MouseMotionAdapter`(막대 위 툴팁), `KeyAdapter`(Enter, Delete), 직접 만든 리스너 `BarClickListener`·`DataChangeListener` |
-| 11장 스윙 컴포넌트 | `JLabel`, `JButton`, `JTextField`, `JTextArea`, `JList`(`setListData(Vector)`), `JComboBox`(편집 가능), `JRadioButton`+`ButtonGroup`, `JSlider`, `JScrollPane`, `JTabbedPane`, 툴팁 |
-| 12장 그래픽 | `paintComponent()` 오버라이딩, `fillRect`·`fillRoundRect`·`fillArc`·`fillOval`·`drawLine`·`drawString`, `Color`, `Font`, `FontMetrics`(글자 폭으로 배치), `repaint()` |
-| 13장 스레드 | `Runnable`을 구현한 내부 클래스 `LoadTask`로 파일 읽기, `Thread`를 상속한 `StatusAnimator`(flag + `interrupt()`로 종료), `synchronized` 메소드(`Workspace`), `SwingUtilities.invokeLater()` |
-| 14장 메뉴·툴바·다이얼로그 | `JMenuBar`·`JMenu`·`JMenuItem`(단축키), `JToolBar`, 모달 `JDialog`(`BookmarkDialog`), `JOptionPane`(확인·경고·오류), `JFileChooser`(열기·저장, 확장자 필터) |
+| 상속, 추상 클래스, 인터페이스 | Award ← 상 7개, AbstractChatParser ← PcChatParser, ChatParser · Analyzer<R> · RoomView 인터페이스, 업캐스팅과 동적 바인딩 |
+| 패키지, String | 패키지 13개, StringTokenizer(단어 자르기), StringBuffer(보고서 만들기) |
+| 제네릭, 컬렉션 | FrequencyCounter<T>, ArrayList, HashMap, HashSet, LinkedHashSet, Vector, Iterator, Collections.sort |
+| 입출력 스트림 | FileInputStream → InputStreamReader(UTF-8) → BufferedReader, BufferedWriter, File |
+| 예외 처리 | 직접 만든 checked 예외 4개, 저장 실패 시 변경 되돌리기 |
+| 스윙, 배치관리자 | JFrame, BorderLayout, FlowLayout, GridLayout |
+| 이벤트 | 익명 클래스 리스너, MouseAdapter, MouseMotionAdapter, KeyAdapter, 직접 만든 리스너 2개 |
+| 스윙 컴포넌트 | JList, JComboBox, JRadioButton, JSlider, JTabbedPane, JTextArea 등 |
+| 그래픽 | paintComponent, fillRect, fillArc, drawString, FontMetrics |
+| 스레드 | Runnable(파일 읽기), Thread 상속(상태줄 애니메이션), synchronized, invokeLater |
+| 메뉴, 다이얼로그 | JMenuBar(단축키), JToolBar, 모달 JDialog, JOptionPane, JFileChooser |
 
 ## 테스트 기록
 
-### 자동 테스트 (SelfTest)
+### 자동 테스트
+
 ```powershell
 .\run.bat test
 ```
-또는 `java "-Dstdout.encoding=UTF-8" -cp out talklens.test.SelfTest` (컴파일 후). 임시 폴더를 만들어 쓰므로 `data/`의 실제 데이터는 건드리지 않습니다.
 
-마지막 실행 결과 (2026-12-07): **통과 89개, 실패 0개**
+macOS / Linux는 `sh run.sh test`입니다. 저장 관련 테스트는 임시 폴더를 만들어 쓰기 때문에 data 폴더의 내용은 바뀌지 않습니다.
 
-| 그룹 | 개수 | 주요 확인 내용 |
+2026-12-10 실행 결과: 통과 90개, 실패 0개. 전체 출력은 docs/src/test_output.txt에 있습니다.
+
+| 그룹 | 개수 | 확인한 내용 |
 |---|---|---|
-| 1. 파일 읽기와 해석 | 15 | 메시지 23개·참여자 4명, 오전 12:05 → 00:05, 오후 12:30 → 12:30, 3줄 메시지 합치기, "사진 3장", 날짜 줄보다 먼저 나온 메시지 보고, BOM 파일 |
-| 2. 파일 읽기 예외 | 5 | 없는 파일, 카톡이 아닌 파일, 빈 파일, 폴더, UTF-8이 아닌(MS949) 파일 |
-| 3. 단어 분석 | 8 | ㅋㅋ 떼기, 조사 떼기, 링크·숫자 제외, 빈도 정렬(동점 처리), 불용어 제외, 사람별 |
-| 4. 시간·흐름·참여자 | 11 | 합계 일치, 빈 대화방, 대화 나누기, 시작한 사람, 평균 답장 시간 계산값, 잘못된 기준값 |
-| 5. 어워드 | 6 | 상별 수상자, 조건 미달이면 수상자 없음 |
-| 6. 검색 | 10 | 빈 조건, 없는 날짜(2/30), 잘못된 형식, 시작 > 끝, 대소문자, 날짜 범위, 앞뒤 대화 |
-| 7. CSV | 2 | 쉼표·따옴표·줄바꿈·역슬래시가 든 값 저장 후 복원 |
-| 8. 북마크 CRUD | 16 | 추가·조회·수정·삭제, 중복, 21자 태그, 없는 번호, 재시작 후 유지, 손상된 줄 건너뛰기 |
-| 9. 설정 | 11 | 불용어 중복·띄어쓰기, 별명 자기 자신·연쇄 규칙 거부, 재시작 후 유지, 병합 결과 |
-| 10. 보고서 | 5 | 익명 보고서에 실제 이름 없음, 파일 저장 후 내용 일치 |
+| 1. 파일 읽기와 해석 | 15 | 메시지 23개·참여자 4명, 오전 12:05 → 0시 5분, 여러 줄 메시지 합치기, "사진 3장", 날짜 줄보다 먼저 나온 메시지 보고, BOM이 붙은 파일 |
+| 2. 파일 읽기 예외 | 5 | 없는 파일, 카톡이 아닌 파일, 빈 파일, 폴더, UTF-8이 아닌 파일 |
+| 3. 단어 분석 | 8 | ㅋ 떼기, 조사 떼기, 링크·숫자 제외, 빈도 정렬(동점은 가나다순), 불용어 제외, 사람별 단어 |
+| 4. 시간·흐름·참여자 | 11 | 시간대 합과 요일 합이 메시지 수와 같음, 비율 합 100%, 대화 나누기, 평균 답장 시간, 잘못된 기준값 |
+| 5. 어워드 | 7 | 상별 수상자, 조건 미달이면 수상자 없음, 답장 번개는 초 단위로 비교 |
+| 6. 검색 | 10 | 빈 조건, 없는 날짜, 잘못된 형식, 시작 > 끝, 대소문자 무시, 날짜 범위, 앞뒤 대화 |
+| 7. CSV | 2 | 쉼표·따옴표·줄바꿈이 든 값을 저장했다 읽어도 그대로 |
+| 8. 북마크 | 16 | 추가·조회·수정·삭제, 중복, 21자 태그, 없는 번호, 다시 켜도 유지, 망가진 줄 건너뛰기 |
+| 9. 설정 | 11 | 불용어 중복·띄어쓰기 거부, 자기 자신·연쇄 별명 거부, 다시 켜도 유지, 병합 결과 |
+| 10. 보고서 | 5 | 익명 보고서에 실제 이름이 없음, 저장한 파일 내용이 같음 |
 
-### 화면·실제 데이터 확인
-| 구분 | 상황 | 기대 결과 | 결과 |
-|---|---|---|---|
-| 정상 | 실제 PC 내보내기 파일 (59개 메시지, 저장소에 올리지 않음) | 줄 수로 센 메시지 수와 일치 | ✅ |
-| 정상 | `sample/demo_chat.txt` 불러오기 (별도 스레드) | 719개, 5명, 실패 0줄, 창 제목 변경 | ✅ |
-| 정상 | 8개 탭 화면 그리기 (`docs/screenshots/`) | 그래프·표·목록이 데이터대로 표시 | ✅ |
-| 정상 | 별명 규칙 `도윤(폰) → 도윤` | 참여자 6명 → 5명으로 합쳐짐 | ✅ |
-| 정상 | 단어 막대 클릭과 같은 동작(`searchKeyword("과제")`) | 검색 탭으로 이동, 결과와 앞뒤 대화 표시 | ✅ |
+### 직접 실행해서 확인한 것
 
-## 개선 기록
-| 날짜 | 발견한 문제 | 원인 | 수정 |
+| 구분 | 상황 | 결과 |
+|---|---|---|
+| 정상 | 실제 내 PC 카카오톡 내보내기 파일 (메시지 59개, 저장소에는 올리지 않음) | 메시지 수, 참여자 수가 원본과 같음 |
+| 정상 | 예제 대화 불러오기 | 메시지 291개, 참여자 6명, 읽지 못한 줄 0개. 읽는 동안 창이 멈추지 않음 |
+| 정상 | 별명 규칙 도윤(폰) → 도윤 | 참여자 6명 → 5명, 모든 탭 다시 계산 |
+| 정상 | 단어 막대 클릭 | 검색 탭으로 넘어가 그 단어로 검색 |
+| 정상 | 북마크·불용어·별명 추가 후 다시 실행 | 모두 그대로 남아 있음 |
+| 오류 | not_a_chat.txt 열기 | 오류 창, 이전 대화 유지 |
+| 오류 | starts_without_date.txt 열기 | 읽지 못한 줄 번호 [1, 2] 경고 |
+| 오류 | 없는 날짜, 빈 검색 조건, 중복 북마크 | 각각 경고 창, 데이터는 바뀌지 않음 |
+| 새 환경 | GitHub에서 새로 내려받아 run.bat test | 컴파일 후 테스트 모두 통과 |
+
+### 고친 문제
+
+| 날짜 | 문제 | 원인 | 수정 |
 |---|---|---|---|
-| 2026-12-06 | (콘솔 버전) PowerShell로 입력을 넘기면 첫 메뉴 숫자를 인식하지 못함 | 입력 맨 앞에 보이지 않는 BOM이 붙음 | 입력에서 BOM 제거. 이후 파일 읽기(`ChatFileLoader`)에도 같은 처리를 넣음 |
-| 2026-12-07 | 실제 파일에서 삭제된 메시지 알림이 앞 사람 메시지 내용에 붙음 | PC 형식은 삭제 메시지를 이름·시각 없이 `메시지가 삭제되었습니다.` 한 줄로 남김 → 여러 줄 메시지로 오인 | 삭제 알림 패턴을 따로 인식해 개수만 집계 |
-| 2026-12-07 | 날짜 줄보다 먼저 나온 메시지가 경고 없이 사라짐 | 첫 날짜 줄 앞을 모두 머리말로 처리 | 첫 메시지 줄에서도 머리말을 끝내고, 날짜 없는 메시지는 "읽지 못한 줄"로 보고 |
-| 2026-12-07 | 콘솔 버전은 기능이 2개뿐이고, 만든 데이터를 저장하지 않음 (과제 조건 1·4 미달) | 분석 위주 설계 | Swing 화면으로 바꾸고 북마크·불용어·별명 CRUD와 파일 저장 추가, `java.nio` 대신 강의에서 배운 `java.io` 스트림으로 교체 |
-| 2026-12-07 | 단어·북마크 탭의 콤보박스가 처음에 빈칸으로 보임 | 이전 선택값이 없을 때 `setSelectedItem(null)`을 호출해 선택이 지워짐 | 이전 값이 있을 때만 다시 선택 |
-| 2026-12-07 | 평균 답장 시간 그래프에서 가장 느린 사람이 강조됨 | 막대그래프가 항상 가장 큰 값을 강조 | `setHighlightLowest(true)` 옵션을 추가해 가장 빠른 사람을 강조 |
-| 2026-12-07 | 날짜 오류 문구가 "시작 날짜 날짜를…"로 겹침 | 필드 이름에 이미 "날짜"가 들어 있음 | 문구를 "시작 날짜는 2026-12-07처럼…"으로 수정 |
-| 2026-12-08 | 직접 실행해 보니 개요 탭 표의 숫자 끝자리가 잘림 ("0"이 "C"로 보임) | Windows 화면 배율에서 오른쪽 정렬 글자가 칸 너비를 1~2픽셀 넘음 | 표 칸에 오른쪽 여백 8픽셀 추가 |
+| 12-06 | 콘솔 버전에서 첫 입력 숫자를 인식하지 못함 | 입력 맨 앞에 보이지 않는 BOM 문자가 붙음 | BOM 제거. 파일 읽기에도 같은 처리 |
+| 12-07 | 실제 파일에서 "메시지가 삭제되었습니다."가 앞 사람 메시지에 붙음 | PC 형식은 삭제 안내를 이름·시각 없이 한 줄로 남김 | 삭제 안내를 따로 인식해 개수만 셈 |
+| 12-07 | 날짜 줄보다 먼저 나온 메시지가 경고 없이 사라짐 | 첫 날짜 줄 앞을 모두 머리말로 처리 | 날짜 없는 메시지는 읽지 못한 줄로 보고 |
+| 12-07 | 기능이 2개뿐이고 데이터를 저장하지 않음 (과제 조건 1, 4 미달) | 분석만 하는 콘솔 버전 | Swing으로 다시 만들고 북마크·설정 CRUD와 파일 저장 추가 |
+| 12-07 | 단어·북마크 탭 콤보박스가 처음에 빈칸 | 이전 값이 없을 때 setSelectedItem(null)이 선택을 지움 | 이전 값이 있을 때만 다시 선택 |
+| 12-07 | 평균 답장 시간 그래프가 가장 느린 사람을 강조 | 그래프가 항상 가장 큰 값을 강조 | 가장 작은 값을 강조하는 옵션 추가 |
+| 12-07 | 날짜 오류 문구가 "시작 날짜 날짜를…"로 겹침 | 필드 이름에 이미 "날짜"가 들어 있음 | 문구 수정 |
+| 12-08 | 개요 표의 숫자 끝자리가 잘려 "0"이 "C"처럼 보임 | Windows 화면 배율에서 글자가 칸을 1~2픽셀 넘음 | 표 칸에 오른쪽 여백 추가 |
+| 12-10 | 답장 번개 수상자가 대화 흐름 탭의 가장 빠른 사람과 다름 | 평균을 분 단위로 반올림해서 1.57분과 1.63분이 둘 다 2분 동점이 됨 | 초 단위로 계산, 테스트 추가 |
+| 12-10 | 예제 대화에 같은 문장이 수십 번씩 반복됨 | 짧은 문장 목록에서 무작위로 골라 만듦 | 주제별 장면으로 다시 작성 (sample/tools/gen_demo_chat.py) |
+
+## 알려진 한계
+
+- PC 카카오톡 내보내기 형식만 읽습니다. 안드로이드·아이폰 형식은 파서 클래스 자리만 만들어 두었습니다.
+- 형태소 분석기 없이 단어를 자르므로 "하자", "했어" 같은 말이 순위에 나올 수 있습니다. 설정 탭에서 불용어로 뺄 수 있습니다.
+- 삭제된 메시지는 누가 지웠는지 파일에 남지 않아서 사람별 통계에 넣지 않습니다.
+- 카카오톡 버전이나 언어 설정에 따라 내보내기 형식이 다를 수 있습니다.
 
 ## 문서
 
-| 문서 | 위치 |
-|------|------|
-| 프로젝트 개요 발표자료 (PDF, 34쪽): 문제 정의, 사용 시나리오, 데이터 흐름도, UML 클래스 다이어그램, 설계 결정, 핵심 코드, 번호 표시한 실행 화면, 분석 결과 그래프, 테스트 · 요구사항 추적표 | [docs/TalkLens_Presentation.pdf](docs/TalkLens_Presentation.pdf) |
-| 실행 화면 캡처 (`ann_*.png`는 번호 표시한 화면) | [docs/screenshots/](docs/screenshots/) |
-| 자동 테스트 실행 결과 (테스트 번호 T1-01 ~ T10-05) | [docs/src/test_output.txt](docs/src/test_output.txt) |
-| 문서 원본 (HTML)과 생성 스크립트 | [docs/src/](docs/src/) |
+- 개요 발표자료: docs/TalkLens_Presentation.pdf
+- 실행 화면: docs/screenshots/
+- 발표자료 원본과 그림을 만드는 스크립트: docs/src/
 
-발표자료는 `docs/src/presentation.html`을 Chrome으로 인쇄해 만든다. 그림은 모두 스크립트로 만든다.
+## 문제가 생길 때
 
-- `visuals.py`: UML · 데이터 흐름도 · 분석 결과 그래프 · 테스트 표 (분석 값은 `tools/AnalysisDump.java`가 예제 대화를 실제 분석기로 계산한 `analysis.json`)
-- `annotate.py`: 캡처 화면에 번호 표시 (좌표는 캡처할 때 기록한 Swing 컴포넌트 위치)
-- `build_docs.py`: 패키지별 코드 줄 수를 직접 세고, 위 결과를 넣어 PDF로 인쇄
-
-```
-python docs/src/build_docs.py --name "이름" --sid "학번" --dept "학과" --github "https://github.com/아이디/TalkLens"
-```
-
-## 알려진 한계
-- PC 형식의 삭제된 메시지는 누가 삭제했는지 파일에 남지 않아 사람별 통계에 넣을 수 없습니다.
-- 한국어 형태소 분석기 없이 단어를 자르므로 "하자", "했어" 같은 활용형이 그대로 순위에 나올 수 있습니다. 설정 탭에서 불용어로 뺄 수 있습니다.
-- 지금은 PC 카카오톡 내보내기 형식만 읽습니다. 안드로이드·아이폰 형식은 파서 자리만 만들어 두었습니다.
-- 카카오톡 버전이나 언어 설정에 따라 내보내기 형식이 다를 수 있습니다.
-
-## 문제 해결
-- **콘솔에서 테스트 결과 한글이 깨질 때:** `java "-Dstdout.encoding=UTF-8" -cp out talklens.test.SelfTest` 처럼 출력 인코딩을 지정합니다. (PowerShell에서는 따옴표가 꼭 필요합니다.) `run.bat test`는 이 설정을 자동으로 넣습니다.
-- **"파일을 찾을 수 없습니다"(예제 대화):** 프로젝트 폴더(`TalkLens`)에서 실행했는지 확인합니다.
+- 예제 대화를 열면 "파일을 찾을 수 없습니다"가 나옴: TalkLens 폴더에서 실행했는지 확인합니다. IDE라면 Working directory를 확인합니다.
+- 테스트 결과의 한글이 깨짐: `java "-Dstdout.encoding=UTF-8" -cp out talklens.test.SelfTest`처럼 출력 인코딩을 지정합니다. run.bat test는 이미 지정되어 있습니다.
+- javac를 찾을 수 없다고 나옴: JDK(JRE 아님)를 설치하고 PATH에 등록했는지 `javac -version`으로 확인합니다.

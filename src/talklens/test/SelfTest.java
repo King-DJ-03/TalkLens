@@ -254,6 +254,22 @@ public class SelfTest {
         check("정보통 (링크)", "웃음", winners.get("정보통"));
         check("답장 3번 미만이면 답장 번개 없음", "-", winners.get("답장 번개"));
         check("상 7개를 모두 계산", 7, winners.size());
+
+        // 답장 시간: 나 1.5분, 가 2분. 분 단위로 반올림하면 둘 다 2분이라 이름순으로 '가'가 받던 버그
+        ChatRoom quick = new ChatRoom("답장");
+        int[] gaps = {0, 1, 2, 2, 2, 1, 2, 2};
+        LocalDateTime t = LocalDateTime.of(2026, 12, 2, 10, 0);
+        for (int i = 0; i < gaps.length; i++) {
+            t = t.plusMinutes(gaps[i]);
+            quick.addMessage(new Message(t, i % 2 == 0 ? "가" : "나", "메시지 " + i));
+        }
+        String fastest = "-";
+        for (AwardResult r : new AwardAnalyzer().analyze(quick)) {
+            if (r.getAward().getTitle().equals("답장 번개") && r.hasWinner()) {
+                fastest = r.getWinner();
+            }
+        }
+        check("답장 번개는 초 단위로 비교 (1.5분 < 2분)", "나", fastest);
     }
 
     private static void testSearch() {
