@@ -4,6 +4,8 @@
 
 문제해결및실습: JAVA (009956-004) 2026-2 개인 프로젝트입니다.
 
+시연 영상: https://youtu.be/rGKZITYjHG0
+
 ![개요 화면](docs/screenshots/01_overview.png)
 
 ## 문제와 목표
@@ -300,6 +302,7 @@ macOS / Linux는 `sh run.sh test`입니다. 저장 관련 테스트는 임시 �
 
 ## 문서
 
+- 시연 영상: https://youtu.be/rGKZITYjHG0
 - 개요 발표자료: docs/TalkLens_Presentation.pdf
 - 실행 화면: docs/screenshots/
 - 발표자료 원본과 그림을 만드는 스크립트: docs/src/
