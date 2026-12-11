@@ -123,6 +123,23 @@ public class SelfTest {
         }
         check("BOM이 붙은 파일도 읽음", 23, load(bom).getRoom().getMessageCount());
 
+        // 잘못된 날짜 줄(2월 30일) 뒤의 메시지가 앞 날짜(2월 28일)로 들어가던 문제
+        File badDate = new File(tempDir, "bad_date.txt");
+        try {
+            TextFiles.writeLines(badDate, java.util.Arrays.asList(
+                    "날짜 테스트 님과 카카오톡 대화", "저장한 날짜 : 2026-03-01 10:00:00", "",
+                    "--------------- 2026년 2월 28일 토요일 ---------------",
+                    "[가] [오전 10:00] 정상 메시지",
+                    "--------------- 2026년 2월 30일 월요일 ---------------",
+                    "[나] [오전 11:00] 날짜가 잘못된 구간의 메시지",
+                    "--------------- 2026년 3월 1일 일요일 ---------------",
+                    "[다] [오전 9:00] 다시 정상"));
+        } catch (IOException e) {
+            throw new IllegalStateException(e);
+        }
+        ParseResult bad = load(badDate);
+        check("잘못된 날짜 줄 뒤 메시지는 앞 날짜로 넣지 않고 실패 줄로 보고 [6, 7]", "[6, 7]", bad.getFailedLineNumbers().toString());
+
         expectThrows("Message 보낸 사람 null → 예외", IllegalArgumentException.class, new Action() {
             public void run() {
                 new Message(LocalDateTime.now(), null, "내용");
@@ -453,11 +470,24 @@ public class SelfTest {
         }
         check("익명 보고서에는 실제 이름이 없음", true, hidden);
         check("익명 보고서는 '참여자 A'로 표시", true, anonymous.contains("참여자 A"));
+
+        // 별명으로 합쳐진 원래 이름("철수")과 "민수(폰)"의 "민수"도 단어 순위에서 가려야 한다
+        ChatRoom aliasRoom = new ChatRoom("별명");
+        LocalDateTime t0 = LocalDateTime.of(2026, 12, 3, 20, 0);
+        for (int i = 0; i < 3; i++) {
+            aliasRoom.addMessage(new Message(t0.plusMinutes(i), "민수", "철수 형이 그러는데 내일 철수 온대"));
+            aliasRoom.addMessage(new Message(t0.plusMinutes(i), "영희(폰)", "영희 지금 도착"));
+        }
+        HashSet<String> others = new HashSet<>(java.util.Arrays.asList("철수", "민수"));
+        String hiddenAlias = exporter.build(aliasRoom, new HashSet<String>(), true, others);
+        check("익명 보고서: 별명 · 폰 이름까지 단어 순위에서 가림", false,
+                hiddenAlias.contains("철수") || hiddenAlias.contains("영희") || hiddenAlias.contains("민수"));
         try {
             File target = new File(tempDir, "reports/report.txt");
             exporter.export(room, new HashSet<String>(), target, false);
             check("보고서 파일 저장 (폴더도 만듦)", true, target.isFile() && target.length() > 0);
             check("저장한 보고서를 다시 읽으면 같은 내용", normal.strip(), String.join("\n", TextFiles.readLines(target)).strip());
+            check("저장 후 임시 파일(.tmp)이 남지 않음", false, new File(target.getPath() + ".tmp").exists());
         } catch (IOException e) {
             throw new IllegalStateException(e);
         }

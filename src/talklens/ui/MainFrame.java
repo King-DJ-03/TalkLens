@@ -10,6 +10,7 @@ import java.io.File;
 import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 
 import javax.swing.BorderFactory;
@@ -428,7 +429,7 @@ public class MainFrame extends JFrame {
         JFileChooser chooser = new JFileChooser(reportDir);
         chooser.setDialogTitle("보고서 저장");
         chooser.setFileFilter(new FileNameExtensionFilter("텍스트 파일 (*.txt)", "txt"));
-        chooser.setSelectedFile(new File(reportDir, safeFileName(room.getName()) + (anonymous ? "_익명" : "") + "_report.txt"));
+        chooser.setSelectedFile(new File(reportDir, anonymous ? "talklens_익명_report.txt" : safeFileName(room.getName()) + "_report.txt"));
         if (chooser.showSaveDialog(this) != JFileChooser.APPROVE_OPTION) {
             return;
         }
@@ -444,7 +445,12 @@ public class MainFrame extends JFrame {
             }
         }
         try {
-            new ReportExporter().export(room, workspace.getSettings().getStopwords(), target, anonymous);
+            HashSet<String> otherNames = new HashSet<>(workspace.getSettings().getAliases().keySet());
+            otherNames.addAll(workspace.getSettings().getAliases().values());
+            if (workspace.getLastResult() != null) {
+                otherNames.addAll(workspace.getLastResult().getRoom().getParticipants()); // 병합 전 이름
+            }
+            new ReportExporter().export(room, workspace.getSettings().getStopwords(), target, anonymous, otherNames);
             showStatus("보고서를 저장했습니다: " + target.getPath());
             JOptionPane.showMessageDialog(this, "보고서를 저장했습니다.\n" + target.getAbsolutePath(),
                     "보고서 저장", JOptionPane.INFORMATION_MESSAGE);

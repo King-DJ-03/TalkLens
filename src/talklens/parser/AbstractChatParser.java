@@ -43,7 +43,15 @@ public abstract class AbstractChatParser implements ChatParser {
                 continue;
             }
             try {
-                LocalDate date = parseDateLine(line);
+                LocalDate date;
+                try {
+                    date = parseDateLine(line);
+                } catch (ChatParseException e) {
+                    // 날짜 줄인데 날짜가 잘못됨: 다음 올바른 날짜 줄까지 메시지를 이전 날짜로 넣지 않는다
+                    currentDate = null;
+                    lastMessage = null;
+                    throw e;
+                }
                 if (date != null) {
                     currentDate = date;
                     continue;

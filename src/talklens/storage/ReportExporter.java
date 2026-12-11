@@ -7,6 +7,7 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
@@ -35,14 +36,32 @@ public class ReportExporter {
     private static final String LINE = "==================================================";
 
     public File export(ChatRoom room, Set<String> stopwords, File target, boolean anonymous) throws IOException {
-        TextFiles.writeString(target, build(room, stopwords, anonymous));
+        return export(room, stopwords, target, anonymous, new HashSet<String>());
+    }
+
+    /**
+     * otherNames: 병합 전 이름, 별명 규칙에 들어간 이름처럼 대화방 참여자 목록에는 없지만
+     * 익명 보고서에서 함께 가려야 하는 이름들.
+     */
+    public File export(ChatRoom room, Set<String> stopwords, File target, boolean anonymous, Set<String> otherNames) throws IOException {
+        TextFiles.writeString(target, build(room, stopwords, anonymous, otherNames));
         return target;
     }
 
     /** 리포트 내용을 만든다. (파일 저장과 분리해서 테스트하기 쉽게 함) */
     public String build(ChatRoom room, Set<String> stopwords, boolean anonymous) {
+        return build(room, stopwords, anonymous, new HashSet<String>());
+    }
+
+    public String build(ChatRoom room, Set<String> stopwords, boolean anonymous, Set<String> otherNames) {
         ArrayList<ParticipantStat> stats = new ParticipantAnalyzer().analyze(room);
         HashMap<String, String> names = makeNameMap(stats, anonymous);
+        HashSet<String> hiddenNames = new HashSet<>(names.keySet());
+        hiddenNames.addAll(otherNames);
+        for (String name : new ArrayList<>(hiddenNames)) {
+            hiddenNames.add(name.replaceAll("\\s*\\(.*\\)$", "")); // "민수(폰)" → "민수"
+        }
+        hiddenNames.remove("");
         StringBuffer sb = new StringBuffer();
 
         sb.append(LINE).append('\n');
@@ -75,7 +94,7 @@ public class ReportExporter {
         FrequencyCounter<String> words = new WordFrequencyAnalyzer(new Tokenizer(), stopwords, null).analyze(room);
         int rank = 0;
         for (FrequencyCounter.Entry<String> entry : words.top(words.size())) {
-            if (anonymous && containsName(entry.getKey(), names.keySet())) {
+            if (anonymous && containsName(entry.getKey(), hiddenNames)) {
                 continue;
             }
             rank++;

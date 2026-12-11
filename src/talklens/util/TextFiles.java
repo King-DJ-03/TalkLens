@@ -6,6 +6,8 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
 import java.io.InputStreamReader;
 import java.io.OutputStreamWriter;
 import java.util.ArrayList;
@@ -35,21 +37,32 @@ public final class TextFiles {
     }
 
     public static void writeLines(File file, List<String> lines) throws IOException {
-        makeParentDirectory(file);
-        try (BufferedWriter out = new BufferedWriter(
-                new OutputStreamWriter(new FileOutputStream(file), CHARSET))) {
-            for (String line : lines) {
-                out.write(line);
-                out.newLine();
-            }
+        StringBuilder sb = new StringBuilder();
+        for (String line : lines) {
+            sb.append(line).append(System.lineSeparator());
         }
+        writeString(file, sb.toString());
     }
 
+    /**
+     * 같은 폴더의 임시 파일에 먼저 다 쓴 다음 원래 파일과 바꾼다.
+     * 쓰는 도중 오류가 나도 원래 파일은 그대로 남는다.
+     */
     public static void writeString(File file, String text) throws IOException {
         makeParentDirectory(file);
+        File temp = new File(file.getAbsoluteFile().getParentFile(), file.getName() + ".tmp");
         try (BufferedWriter out = new BufferedWriter(
-                new OutputStreamWriter(new FileOutputStream(file), CHARSET))) {
+                new OutputStreamWriter(new FileOutputStream(temp), CHARSET))) {
             out.write(text);
+        } catch (IOException e) {
+            temp.delete();
+            throw e;
+        }
+        try {
+            Files.move(temp.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING);
+        } catch (IOException e) {
+            temp.delete();
+            throw e;
         }
     }
 
