@@ -19,3 +19,9 @@ reports/
 # 이름·학번이 들어가는 제출용 결과보고서 (과제함에만 제출)
 docs/TalkLens_결과보고서*
 docs/src/_*
+
+# 문서를 만드는 도구와 원본 (로컬에서만 사용)
+docs/src/
+sample/tools/
+docs/screenshots/*
+!docs/screenshots/01_overview.png

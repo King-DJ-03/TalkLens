@@ -1,0 +1,113 @@
+
+[1. 파일 읽기와 해석]
+  PASS  대화방 이름
+  PASS  메시지 수 23개
+  PASS  참여자 4명
+  PASS  입장/퇴장 안내 2줄
+  PASS  삭제 안내 1줄
+  PASS  해석 실패 0줄
+  PASS  형식 이름
+  PASS  오전 12:05 → 00:05
+  PASS  오후 12:30 → 12:30
+  PASS  여러 줄 메시지를 한 메시지로 합침 (3줄)
+  PASS  '사진 3장' → 사진 3장으로 계산
+  PASS  날짜선 전 메시지는 실패 줄로 보고 [1, 2]
+  PASS  날짜선 뒤 메시지 2개는 정상
+  PASS  BOM이 붙은 파일도 읽음
+  PASS  Message 보낸 사람 null → 예외  → IllegalArgumentException: 메시지의 시간과 보낸 사람은 비어 있을 수 없습니다.
+
+[2. 파일 읽기 예외 처리]
+  PASS  없는 파일 → FileNotFoundException  → FileNotFoundException: 파일을 찾을 수 없습니다: sample\없는_파일.txt
+  PASS  카톡 대화가 아닌 파일 → UnsupportedFormatException  → UnsupportedFormatException: 지원하지 않는 형식입니다. 카카오톡 '대화 내보내기'로 저장한 TXT 파일인지 확인하세요.
+  PASS  빈 파일 → UnsupportedFormatException  → UnsupportedFormatException: 빈 파일입니다.
+  PASS  폴더를 열면 → UnsupportedFormatException  → UnsupportedFormatException: 폴더가 아니라 대화 파일(.txt)을 선택하세요.
+  PASS  UTF-8이 아닌 파일 → UnsupportedFormatException  → UnsupportedFormatException: UTF-8 텍스트 파일이 아닙니다. 카카오톡에서 내보낸 원본 TXT 파일을 사용하세요.
+
+[3. 단어 분석]
+  PASS  붙은 ㅋ 떼기
+  PASS  조사 떼기: 도서관에서 → 도서관
+  PASS  조사 떼기: 회의를 → 회의
+  PASS  링크·숫자·한 글자 제외
+  PASS  빈도 정렬: 많은 순, 같으면 가나다순
+  PASS  전체 합계
+  PASS  불용어는 순위에서 빠짐
+  PASS  사람별 단어: 다른 사람 단어는 안 셈
+
+[4. 시간·대화 흐름·참여자 분석]
+  PASS  시간대별 합 = 메시지 수
+  PASS  요일별 합 = 메시지 수
+  PASS  빈 대화방의 가장 활발한 요일 = -1
+  PASS  참여자 메시지 합 = 전체
+  PASS  참여자 비율 합 = 100%
+  PASS  메시지 많은 순 정렬
+  PASS  30분 넘게 비면 새 대화 → 대화 2개
+  PASS  대화 시작: A 1번, B 1번
+  PASS  B의 평균 답장 시간 2분
+  PASS  A의 평균 답장 시간 4분
+  PASS  공백 기준 0분 → 예외  → IllegalArgumentException: 대화 간격은 1~1440분 사이여야 합니다.
+
+[5. 어워드]
+  PASS  새벽 요정 = 새벽 2시에 말한 사람
+  PASS  ㅋㅋ 장인
+  PASS  사진 작가 (사진 5장)
+  PASS  정보통 (링크)
+  PASS  답장 3번 미만이면 답장 번개 없음
+  PASS  상 7개를 모두 계산
+  PASS  답장 번개는 초 단위로 비교 (1.5분 < 2분)
+
+[6. 검색 조건 검증]
+  PASS  조건이 모두 비면 → InvalidInputException  → InvalidInputException: 검색어, 보낸 사람, 기간 중 하나 이상을 입력하세요.
+  PASS  없는 날짜 2026-02-30 → 예외  → InvalidInputException: 시작 날짜는 2026-12-07처럼 연-월-일 형식의 실제 날짜로 입력하세요. (입력값: 2026-02-30)
+  PASS  형식이 틀린 날짜 2026/12/01 → 예외  → InvalidInputException: 시작 날짜는 2026-12-07처럼 연-월-일 형식의 실제 날짜로 입력하세요. (입력값: 2026/12/01)
+  PASS  시작 날짜가 끝 날짜보다 뒤 → 예외  → InvalidInputException: 시작 날짜가 끝 날짜보다 늦습니다.
+  PASS  빈 날짜 → null (조건 없음)
+  PASS  키워드 검색 결과가 있음
+  PASS  검색 결과는 모두 키워드를 포함
+  PASS  대소문자 구분 없음
+  PASS  날짜 범위 검색
+  PASS  첫 메시지의 앞뒤 2개 → 3개 (앞은 없음)
+
+[7. CSV 저장 형식]
+  PASS  CSV 저장 후 읽으면 원래 값
+  PASS  CSV 한 줄에 줄바꿈이 없음
+
+[8. 북마크 CRUD와 저장]
+  PASS  처음엔 북마크 0개 (파일 없음)
+  PASS  Create: 2개 추가
+  PASS  태그를 비우면 기본 태그
+  PASS  같은 메시지 중복 북마크 → 예외  → InvalidInputException: 이미 북마크한 메시지입니다. (태그: 과제)
+  PASS  태그 21자 → 예외  → InvalidInputException: 태그는 20자 이하로 입력하세요.
+  PASS  Update: 태그·메모 수정
+  PASS  태그 목록 정렬
+  PASS  태그로 거르기
+  PASS  다시 켜도 그대로 (파일 저장)
+  PASS  쉼표·따옴표·줄바꿈 내용 보존
+  PASS  Delete: 1개 남음
+  PASS  없는 번호 찾기 → DataNotFoundException  → DataNotFoundException: 999번 북마크가 없습니다.
+  PASS  없는 번호 삭제 → DataNotFoundException  → DataNotFoundException: 999번 북마크가 없습니다.
+  PASS  삭제 후 번호를 다시 쓰지 않음
+  PASS  망가진 줄 2개는 건너뛰고 나머지는 읽음
+  PASS  건너뛴 줄은 경고로 알려줌
+
+[9. 불용어·별명 설정과 저장]
+  PASS  불용어 추가 (공백 제거)
+  PASS  불용어 중복 → 예외  → InvalidInputException: '그냥'은(는) 이미 불용어 목록에 있습니다.
+  PASS  띄어쓰기 있는 불용어 → 예외  → InvalidInputException: 불용어는 띄어쓰기 없는 한 단어로 입력하세요.
+  PASS  자기 자신으로 병합 → 예외  → InvalidInputException: 바뀐 이름과 원래 이름이 같습니다.
+  PASS  연쇄 병합(민수 → 철수) → 예외  → InvalidInputException: 규칙을 연결해서 쓸 수 없습니다. (A→B, B→C 대신 A→C, B→C로 입력하세요)
+  PASS  없는 불용어 삭제 → DataNotFoundException  → DataNotFoundException: 불용어 목록에 '없는단어'이(가) 없습니다.
+  PASS  다시 켜도 불용어 유지
+  PASS  다시 켜도 별명 유지
+  PASS  별명 병합: 2명 → 1명
+  PASS  원래 대화방은 그대로
+  PASS  별명 삭제
+
+[10. 보고서와 익명 처리]
+  PASS  일반 보고서에는 이름이 있음
+  PASS  익명 보고서에는 실제 이름이 없음
+  PASS  익명 보고서는 '참여자 A'로 표시
+  PASS  보고서 파일 저장 (폴더도 만듦)
+  PASS  저장한 보고서를 다시 읽으면 같은 내용
+
+==============================
+통과 90개, 실패 0개
